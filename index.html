@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventaire des dispositifs médicaux</title>
+  <style>
+    /* ---------- Base ---------- */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      color: #1f2d3a;
+      background-color: #f2f6f8;
+    }
+    h1, h2 { margin: 0; }
+    /* l'attribut hidden doit toujours cacher l'élément */
+    [hidden] { display: none !important; }
+    p:empty { display: none; }
+
+    /* ---------- En-tête et menu ---------- */
+    #entete { background-color: #0b5c6b; color: #ffffff; padding: 20px 30px; }
+    #entete h1 { font-size: 24px; }
+    #barre {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    #menu { list-style: none; margin: 0; padding: 0; }
+    #menu li { display: inline-block; margin-right: 20px; }
+    #menu a { color: #d6eef2; text-decoration: none; font-weight: bold; }
+    #menu a:hover { text-decoration: underline; }
+    #utilisateur { font-size: 14px; color: #d6eef2; margin-right: 10px; }
+    #entete button { padding: 6px 12px; font-size: 14px; }
+
+    /* ---------- Contenu ---------- */
+    #contenu { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+    #zone-login { max-width: 460px; margin: 0 auto; padding: 24px 16px; }
+    .bloc {
+      background-color: #ffffff;
+      border: 1px solid #d3dde3;
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .bloc h2 { font-size: 20px; color: #0b5c6b; margin-bottom: 16px; }
+
+    /* ---------- Formulaires ---------- */
+    .ligne { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
+    .champ { flex: 1 1 180px; }
+    #form-login .champ { margin-bottom: 14px; }
+    label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      font-size: 15px;
+      border: 1px solid #aebcc5;
+      border-radius: 4px;
+      background-color: #ffffff;
+    }
+    input:disabled, select:disabled { background-color: #eef2f4; color: #5b6b78; }
+    input:focus, select:focus, button:focus, a:focus { outline: 3px solid #f2b705; outline-offset: 1px; }
+    button {
+      padding: 9px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      background-color: #0b5c6b;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover { background-color: #084653; }
+    button.secondaire { color: #0b5c6b; background-color: #e3eef1; }
+    button.secondaire:hover { background-color: #cfe2e7; }
+
+    /* ---------- Messages ---------- */
+    .erreur { color: #b42318; font-weight: bold; margin: 0 0 12px; }
+    .ok { color: #14532d; font-weight: bold; margin: 0 0 12px; }
+    .aide { font-size: 13px; color: #5b6b78; margin: 16px 0 0; }
+    .compte { font-size: 14px; color: #5b6b78; margin: 10px 0 0; }
+
+    /* ---------- Tableau ---------- */
+    .tableau-conteneur { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e0e7ec; white-space: nowrap; }
+    th { background-color: #e3eef1; color: #0b5c6b; }
+    tr:hover td { background-color: #f7fafb; }
+
+    /* ---------- États ---------- */
+    .etat { display: inline-block; padding: 2px 10px; font-size: 13px; font-weight: bold; border-radius: 12px; }
+    .en-service { color: #14532d; background-color: #d4f1dd; }
+    .en-panne { color: #7f1d1d; background-color: #fbd9d9; }
+    .en-maintenance { color: #7a4a00; background-color: #fde9b8; }
+
+    /* ---------- Liens d'action ---------- */
+    .lien { color: #0b5c6b; margin-right: 8px; }
+    .lien.danger { color: #b42318; }
+
+    /* ---------- Fiche détaillée ---------- */
+    .fiche-liste { display: grid; grid-template-columns: 160px 1fr; gap: 6px 16px; margin: 0 0 16px; }
+    .fiche-liste dt { font-weight: bold; }
+    .fiche-liste dd { margin: 0; }
+
+    /* ---------- Pied de page ---------- */
+    #pied { text-align: center; font-size: 14px; color: #5b6b78; padding: 20px; }
+
+    /* ---------- Petits écrans ---------- */
+    @media (max-width: 600px) {
+      #entete { padding: 16px; }
+      #entete h1 { font-size: 20px; }
+      .fiche-liste { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="entete">
+    <h1>Inventaire des dispositifs médicaux</h1>
+    <div id="barre" hidden>
+      <ul id="menu">
+        <li><a href="#liste">Liste</a></li>
+        <li><a href="#recherche">Recherche</a></li>
+        <li id="lien-ajout"><a href="#ajout">Ajouter</a></li>
+      </ul>
+      <div>
+        <span id="utilisateur"></span>
+        <button type="button" id="btn-deco" class="secondaire">Déconnexion</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Écran de connexion ===== -->
+  <div id="zone-login">
+    <div class="bloc">
+      <h2>Connexion</h2>
+      <form id="form-login">
+        <div class="champ">
+          <label for="login">Identifiant</label>
+          <input type="text" id="login" autocomplete="username" required>
+        </div>
+        <div class="champ">
+          <label for="mdp">Mot de passe</label>
+          <input type="password" id="mdp" autocomplete="current-password" required>
+        </div>
+        <p id="err-login" class="erreur" role="alert"></p>
+        <button type="submit">Se connecter</button>
+      </form>
+      <p class="aide">
+        Comptes de démonstration :<br>
+        responsable / resp123 (Responsable biomédical)<br>
+        technicien / tech123 (Technicien biomédical)<br>
+        service / service123 (Personnel du service)
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== Application (visible après connexion) ===== -->
+  <div id="contenu" hidden>
+
+    <!-- Recherche et filtres -->
+    <div class="bloc" id="recherche">
+      <h2>Rechercher un équipement</h2>
+      <form action="#" method="get">
+        <div class="ligne">
+          <div class="champ">
+            <label for="r-nom">Nom</label>
+            <input type="text" id="r-nom" name="nom" placeholder="Ex : Défibrillateur">
+          </div>
+          <div class="champ">
+            <label for="r-type">Type</label>
+            <select id="r-type" name="type">
+              <option value="">Tous</option>
+              <option>Moniteur</option>
+              <option>Pompe</option>
+              <option>Défibrillateur</option>
+              <option>Échographe</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="r-service">Service</label>
+            <select id="r-service" name="service">
+              <option value="">Tous</option>
+              <option>Urgences</option>
+              <option>Réanimation</option>
+              <option>Cardiologie</option>
+              <option>Radiologie</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="r-etat">État</label>
+            <select id="r-etat" name="etat">
+              <option value="">Tous</option>
+              <option>En service</option>
+              <option>En panne</option>
+              <option>En maintenance</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit">Rechercher</button>
+        <button type="reset" class="secondaire">Effacer</button>
+      </form>
+    </div>
+
+    <!-- Liste des équipements -->
+    <div class="bloc" id="liste">
+      <h2>Liste des équipements</h2>
+      <p id="msg-liste" class="ok" role="status"></p>
+      <div class="tableau-conteneur">
+        <table>
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Type</th>
+              <th>Marque</th>
+              <th>Modèle</th>
+              <th>N° de série</th>
+              <th>Service</th>
+              <th>État</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="compte" class="compte"></p>
+    </div>
+
+    <!-- Fiche détaillée -->
+    <div class="bloc" id="fiche" hidden>
+      <h2>Fiche de l'équipement</h2>
+      <div id="fiche-contenu"></div>
+      <button type="button" id="btn-fermer" class="secondaire">Fermer</button>
+    </div>
+
+    <!-- Ajout / modification -->
+    <div class="bloc" id="ajout">
+      <h2 id="titre-ajout">Ajouter un équipement</h2>
+      <form action="#" method="post">
+        <div class="ligne">
+          <div class="champ">
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" name="nom" required>
+          </div>
+          <div class="champ">
+            <label for="type">Type</label>
+            <select id="type" name="type" required>
+              <option value="">Choisir…</option>
+              <option>Moniteur</option>
+              <option>Pompe</option>
+              <option>Défibrillateur</option>
+              <option>Échographe</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="marque">Marque</label>
+            <input type="text" id="marque" name="marque">
+          </div>
+        </div>
+        <div class="ligne">
+          <div class="champ">
+            <label for="modele">Modèle</label>
+            <input type="text" id="modele" name="modele">
+          </div>
+          <div class="champ">
+            <label for="serie">Numéro de série</label>
+            <input type="text" id="serie" name="serie" required>
+          </div>
+          <div class="champ">
+            <label for="service">Service</label>
+            <select id="service" name="service" required>
+              <option value="">Choisir…</option>
+              <option>Urgences</option>
+              <option>Réanimation</option>
+              <option>Cardiologie</option>
+              <option>Radiologie</option>
+            </select>
+          </div>
+          <div class="champ">
+            <label for="etat">État</label>
+            <select id="etat" name="etat" required>
+              <option>En service</option>
+              <option>En panne</option>
+              <option>En maintenance</option>
+            </select>
+          </div>
+        </div>
+        <p id="msg-form" class="erreur" role="alert"></p>
+        <button type="submit">Enregistrer</button>
+        <button type="reset" class="secondaire">Annuler</button>
+      </form>
+    </div>
+
+  </div>
+
+  <div id="pied">
+    <p>Projet de groupe 2 – Gestion de l'inventaire des dispositifs médicaux</p>
+  </div>
+
+  <script src="pop.js"></script>
+</body>
+</html>
